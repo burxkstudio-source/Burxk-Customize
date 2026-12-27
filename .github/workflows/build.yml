@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main, v3]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -35,16 +35,6 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Kaldirma basarisiz' }
           Start-Sleep 6
           if (Test-Path "$target\BurxkCustomizing.exe") { throw 'Kaldirma sonrasi dosya kaldi' }
-      - name: Goruntuleri gecici dala yaz
-        if: always() && github.ref == 'refs/heads/v3'
-        shell: pwsh
-        run: |
-          Set-Location shots
-          git init -q
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots
-          $h = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:${{ github.token }}"))
-          git -c "http.extraheader=AUTHORIZATION: basic $h" push -qf https://github.com/${{ github.repository }} HEAD:refs/heads/ci-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
