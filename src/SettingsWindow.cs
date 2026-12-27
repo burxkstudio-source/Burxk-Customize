@@ -88,7 +88,7 @@ namespace NotchDock
             page.Margin = new Thickness(10, 18, 24, 24);
             if (scroll.Parent != null) ((Panel)scroll.Parent).Children.Remove(scroll);
             scroll.Content = page;
-            scroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            scroll.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
             Grid.SetColumn(scroll, 1);
             g.Children.Add(scroll);
             Content = g;
@@ -200,7 +200,7 @@ namespace NotchDock
         {
             Border b = new Border();
             b.Width = w; b.Height = h; b.Background = fill;
-            b.CornerRadius = new CornerRadius(h / 3);
+            b.CornerRadius = new CornerRadius(Math.Min(16, h / 3));
             b.Margin = new Thickness(0, 4, 10, 4);
             b.BorderThickness = new Thickness(selected ? 3 : 0);
             b.BorderBrush = Theme.Text;
@@ -387,8 +387,8 @@ namespace NotchDock
                 StackPanel cell = new StackPanel();
                 cell.Margin = new Thickness(0, 0, 4, 12);
                 Action apply_ = delegate { App.Current_.ApplyTheme(pack, lockToo); Build(); };
-                if (System.IO.File.Exists(pack.Image)) cell.Children.Add(Thumb(pack.Image, 264, 148, S.ThemeName == pack.Name, apply_));
-                else cell.Children.Add(Swatch(new LinearGradientBrush(Theme.Parse(pack.Accent), Theme.Parse("#14162A"), 45), 264, 148, S.ThemeName == pack.Name, apply_));
+                if (System.IO.File.Exists(pack.Image)) cell.Children.Add(Thumb(pack.Image, 244, 137, S.ThemeName == pack.Name, apply_));
+                else cell.Children.Add(Swatch(new LinearGradientBrush(Theme.Parse(pack.Accent), Theme.Parse("#14162A"), 45), 244, 137, S.ThemeName == pack.Name, apply_));
                 TextBlock name = Theme.Label(pack.Name, 14, Theme.Text);
                 name.FontWeight = FontWeights.SemiBold;
                 cell.Children.Add(name);

@@ -1,16 +1,22 @@
-﻿Burxk Customizing 2.0
+# Burxk Customizing
 
-KURULUM / GÜNCELLEME
-Zip'i bir klasöre çıkar, KUR.bat'a çift tıkla, açılan pencerede "Kur"a bas.
-Eski NotchDock sürümü otomatik kapatılır, ayarların taşınır.
-Pencere açılmazsa: KUR-YEDEK.bat
+Windows 10 / 11 için dock, notch, Başlat menüsü, bildirim arayüzü, temalar ve 3D duvar kağıtları.
 
-YENİLER
-- Windows tuşu veya dock'taki damla logosu: Burxk Başlat menüsü
-- Notch: Wi-Fi, Bluetooth, ses, mikrofon, koyu tema, uyanık tut, zamanlayıcı, parlaklık
-- Kopan damla: ses, şarj ve zamanlayıcı bildirimleri
-- Wi-Fi / Bluetooth kutucuğuna sağ tık: ağ listesi / cihazlar
+**İndir:** [Releases](../../releases/latest) sayfasından `Setup.exe`.
 
-SORUN OLURSA
-Görev çubuğu geri gelmezse: GOREV-CUBUGUNU-GERI-GETIR.bat
-Hata kaydı: %APPDATA%\BurxkCustomizing\log.txt
+## Özellikler
+- **Dock:** büyütme efekti, sabitleme, sürükle-sırala, açık uygulamalar
+- **Notch:** Wi-Fi, Bluetooth, ses, mikrofon, koyu tema, zamanlayıcı, dosya rafı, kopan damla
+- **Başlat menüsü:** Windows tuşuyla açılır
+- **Bildirimler:** cam kartlar ve yan panel
+- **Temalar:** Aurora, İnci, Obsidyen, İpek, Çöl Akşamı, Derin Su
+- **Giriş ekranı:** kilit ekranı görseli ve netlik ayarı
+
+## Derleme
+Ek araç gerekmez (.NET Framework 4):
+
+    powershell -ExecutionPolicy Bypass -File build.ps1
+
+## Sorun olursa
+- Görev çubuğu geri gelmezse `GOREV-CUBUGUNU-GERI-GETIR.bat`
+- Hata kaydı: `%APPDATA%\BurxkCustomizing\log.txt`

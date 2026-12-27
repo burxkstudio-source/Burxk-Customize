@@ -107,6 +107,15 @@ namespace NotchDock
             NotificationPanel panel = new NotificationPanel();
             panel.Show(); Wait(1800); Shot(panel, "bildirim-paneli"); panel.Dismiss(); Wait(700);
 
+            // Kilit ekrani komutu denenir; sunucu surumlerinde desteklenmeyebilir, sonuc yalnizca kaydedilir.
+            string image = ThemePack.All[0].Image;
+            if (File.Exists(image))
+            {
+                bool finished = false;
+                LockScreen.Set(image, delegate(bool ok) { Note_("kilit ekrani: " + ok); finished = true; });
+                for (int i = 0; i < 60 && !finished; i++) Wait(500);
+            }
+
             SettingsWindow settings = new SettingsWindow();
             settings.Show();
             for (int i = 0; i < SettingsWindow.PageCount; i++)

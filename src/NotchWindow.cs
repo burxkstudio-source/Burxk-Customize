@@ -345,6 +345,7 @@ namespace NotchDock
         {
             Tile t = new Tile();
             StackPanel row = Row();
+            row.VerticalAlignment = VerticalAlignment.Center;
             t.Icon = Theme.Glyph(glyph, 17, Brushes.White);
             t.Icon.Width = 26;
             row.Children.Add(t.Icon);
