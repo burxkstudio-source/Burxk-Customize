@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, v3]
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,6 +23,9 @@ jobs:
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Arayuz testi zaman asimi' }
           Get-Content "$out\selftest.log"
           if ($p.ExitCode -ne 0) { throw "Arayuz testi basarisiz: $($p.ExitCode)" }
+      - name: Kurulumu tiklayarak sina
+        shell: powershell
+        run: ./tools/clicktest.ps1
       - name: Kurulum ve kaldirma testi
         shell: pwsh
         run: |
