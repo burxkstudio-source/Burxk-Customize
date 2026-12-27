@@ -18,6 +18,14 @@ namespace NotchDock
     {
         const double OpenWidth = 620, WindowW = 780, ClosedHeight = 32;
         readonly Grid layers = new Grid();
+        readonly Grid stage = new Grid();
+        readonly TranslateTransform lift = new TranslateTransform();
+        NotchFx fx;
+        bool hidden, peeking;
+        DateTime peekSince = DateTime.MinValue, timerSeen = DateTime.MinValue;
+        double timerTotal = 1;
+        int missed;
+        bool timeUp;
         readonly Canvas drops = new Canvas();
         readonly System.Windows.Shapes.Path neck = new System.Windows.Shapes.Path();
         readonly Border bubble = new Border();
@@ -235,7 +243,17 @@ namespace NotchDock
             layers.Children.Add(drops);
             layers.Children.Add(glow);
             layers.Children.Add(shape);
-            Content = layers;
+            fx = new NotchFx(shape, WindowW);
+            fx.TwinClick = delegate
+            {
+                if (Extras.TimerEnd != null) Extras.TimerEnd = null;
+                else Audio.MicMuted = false;
+                UpdateTwin();
+            };
+            stage.RenderTransform = lift;
+            stage.Children.Add(layers);
+            stage.Children.Add(fx);
+            Content = stage;
 
             AllowDrop = true;
             DragEnter += delegate(object o, DragEventArgs e) { SafeEffect(e); Expand(true); };
@@ -254,8 +272,20 @@ namespace NotchDock
             };
             tick.Interval = TimeSpan.FromMilliseconds(250);
             tick.Tick += delegate { try { Update(); } catch (Exception ex) { Log.Write(ex); } };
-            Loaded += delegate { RefreshShelf(); Update(); tick.Start(); Radios.Refresh(); Fx.Appear(layers, -40, 600, 0); };
-            Closing += delegate { tick.Stop(); closeDelay.Stop(); CompositionTarget.Rendering -= DropFrame; };
+            Loaded += delegate
+            {
+                RefreshShelf(); Update(); tick.Start(); Radios.Refresh(); Fx.Appear(layers, -40, 600, 0);
+                FullScreen.Changed += OnFullScreen;
+                Notifications.Arrived += OnNote;
+                if (FullScreen.Active) OnFullScreen(true);
+            };
+            Closing += delegate
+            {
+                tick.Stop(); closeDelay.Stop(); CompositionTarget.Rendering -= DropFrame;
+                FullScreen.Changed -= OnFullScreen;
+                Notifications.Arrived -= OnNote;
+                fx.Reset();
+            };
         }
 
         StackPanel Row() { StackPanel p = new StackPanel(); p.Orientation = Orientation.Horizontal; return p; }
@@ -296,6 +326,7 @@ namespace NotchDock
         {
             if (open == value) return;
             open = value;
+            if (value) fx.Reset();
             double height = ClosedHeight;
             if (value)
             {
@@ -438,6 +469,94 @@ namespace NotchDock
             m.IsOpen = true;
         }
 
+        // ---------- tam ekran ----------
+        void OnFullScreen(bool full)
+        {
+            peeking = false; peekSince = DateTime.MinValue;
+            if (full)
+            {
+                Expand(false);
+                showUntil = DateTime.MinValue;
+                fx.Reset();
+                Slide(true);
+            }
+            else
+            {
+                Slide(false);
+                if (timeUp)
+                {
+                    timeUp = false;
+                    Bubble(0xE916, "Süre doldu!", 8);
+                }
+                else if (missed > 0)
+                {
+                    fx.Swarm(Math.Min(40, 14 + missed * 4));
+                    Bubble(0xEA8F, missed + " yeni bildirim", 4);
+                    missed = 0;
+                }
+            }
+        }
+
+        // Yukari kayip kaybolur / geri iner.
+        void Slide(bool hide)
+        {
+            if (hidden == hide) return;
+            hidden = hide;
+            if (!hide) Visibility = Visibility.Visible;
+            DoubleAnimation y = Fx.To(hide ? -(shape.ActualHeight + 16) : 0, 260);
+            DoubleAnimation o = Fx.To(hide ? 0 : 1, 260);
+            o.Completed += delegate { if (hidden) Visibility = Visibility.Hidden; };
+            lift.BeginAnimation(TranslateTransform.YProperty, y);
+            stage.BeginAnimation(UIElement.OpacityProperty, o);
+        }
+
+        // Istege bagli: tam ekranda imleci ust kenarda bekletince notch iner.
+        void Peek()
+        {
+            if (!S.PeekInFullScreen) return;
+            Point p = Cursor_();
+            double half = S.NotchWidth / 2.0;
+            double dx = Math.Abs(p.X - SystemParameters.PrimaryScreenWidth / 2);
+            if (!peeking)
+            {
+                if (p.Y > 2 || dx > half) { peekSince = DateTime.MinValue; return; }
+                if (peekSince == DateTime.MinValue) peekSince = DateTime.Now;
+                if ((DateTime.Now - peekSince).TotalMilliseconds >= 600) { peeking = true; Slide(false); KeepOnTop(); }
+            }
+            else if (!open && !Inside()) { peeking = false; peekSince = DateTime.MinValue; Slide(true); }
+        }
+
+        void OnNote(Note n)
+        {
+            if (S.DoNotDisturb) return;
+            if (FullScreen.Active) missed++;
+            else if (!open) fx.Swarm(18);
+        }
+
+        // Zamanlayici ya da kapali mikrofon varken ikiz kure ayrilir.
+        void UpdateTwin()
+        {
+            if (open || hidden) return;
+            if (Extras.TimerEnd != null)
+            {
+                DateTime end = Extras.TimerEnd.Value;
+                if (end != timerSeen) { timerSeen = end; timerTotal = Math.Max(1, (end - DateTime.Now).TotalSeconds); }
+                double left = Math.Max(0, (end - DateTime.Now).TotalSeconds);
+                string text = left >= 60 ? (int)Math.Ceiling(left / 60) + "dk" : ((int)Math.Ceiling(left)).ToString();
+                fx.Twin(text, left / timerTotal, Fx.Neon(1), false);
+            }
+            else if (Audio.MicMuted) fx.Twin(((char)0xE720).ToString(), 1, Theme.Brush("#FF4F6D"), true);
+            else fx.Twin(null, 0, null, false);
+        }
+
+        public void PreviewSwarm() { fx.Swarm(26); }
+        public void PreviewDrip() { fx.Drip(); }
+        public void PreviewTwin()
+        {
+            if (Extras.TimerEnd == null) Extras.TimerEnd = DateTime.Now.AddSeconds(20);
+            UpdateTwin();
+        }
+
         // ---------- kopan damla ----------
         public void PreviewDroplet() { Bubble(0xE95A, "Merhaba, ben Burxk", 3.5); }
 
@@ -519,18 +638,21 @@ namespace NotchDock
                 Extras.TimerEnd = null;
                 System.Media.SystemSounds.Exclamation.Play();
                 Bubble(0xE916, "Süre doldu!", 10);
+                timeUp = hidden;
                 return;
             }
-            if (!S.Droplet || open) return;
-            if (changed) Bubble(muteNow ? 0xE74F : 0xE767, muteNow ? "Sessiz" : "Ses %" + (int)Math.Round(volumeNow * 100), 2);
-            else if (plug) Bubble(0xEBB5, power.PowerLineStatus == WF.PowerLineStatus.Online ? "Şarj oluyor" : "Şarjdan çıktı", 3);
-            else if (Extras.TimerEnd != null && (DateTime.Now >= showUntil || bubbleIcon.Text == ((char)0xE916).ToString()))
-                Bubble(0xE916, Remaining(), 1.2);
+            if (hidden || open) return;
+            if (plug) fx.Drip();
             else if (S.IdleDrip && DateTime.Now >= nextDrip)
             {
                 nextDrip = DateTime.Now.AddSeconds(35);
-                if (DateTime.Now >= showUntil) Bubble(0xEA3B, "", 1.4);
+                fx.Drip();
             }
+            if (!S.Droplet) return;
+            if (changed) Bubble(muteNow ? 0xE74F : 0xE767, muteNow ? "Sessiz" : "Ses %" + (int)Math.Round(volumeNow * 100), 2);
+            else if (plug) Bubble(0xEBB5, power.PowerLineStatus == WF.PowerLineStatus.Online ? "Şarj oluyor" : "Şarjdan çıktı", 3);
+            else if (!S.FxTwin && Extras.TimerEnd != null && (DateTime.Now >= showUntil || bubbleIcon.Text == ((char)0xE916).ToString()))
+                Bubble(0xE916, Remaining(), 1.2);
         }
 
         void UpdateVolume()
@@ -557,9 +679,14 @@ namespace NotchDock
 
         void Update()
         {
-            bool full = App.FullScreenActive();
-            Visibility = full ? Visibility.Hidden : Visibility.Visible;
-            if (full) return;
+            if (hidden)
+            {
+                // Gizliyken de zamanlayici calismaya devam eder.
+                Watch(WF.SystemInformation.PowerStatus);
+                Peek();
+                return;
+            }
+            if (peeking) Peek();
             if (!menuOpen) KeepOnTop();
             if (open && !closeDelay.IsEnabled && !Inside()) closeDelay.Start();
 
@@ -589,6 +716,7 @@ namespace NotchDock
 
             if (++counter % 4 == 0) SystemLoad();
             Watch(power);
+            UpdateTwin();
             if (open)
             {
                 if (Mouse.LeftButton != MouseButtonState.Pressed) UpdateVolume();

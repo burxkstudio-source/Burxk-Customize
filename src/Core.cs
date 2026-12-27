@@ -37,6 +37,11 @@ namespace NotchDock
         public bool Liquid = true;
         public bool WinKeyMenu = true;
         public bool Droplet = true;
+        public bool FxDrip = true;
+        public bool FxSwarm = true;
+        public bool FxTwin = true;
+        public bool HideInFullScreen = true;
+        public bool PeekInFullScreen = false;
         public bool IdleDrip = true;
         public List<string> StartPinned = new List<string>();
         public bool NotifyEnabled = true;

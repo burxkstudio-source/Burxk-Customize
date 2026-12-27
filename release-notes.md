@@ -1,16 +1,13 @@
-## Burxk Customizing 3.0.1
+## Burxk Customizing 3.1.0
 
-**Düzeltme:** Kurulum penceresinde "Kur" ve kapatma düğmelerinin tıklamaya yanıt vermemesi giderildi.
+**Notch'tan kopan 3 yeni efekt**
+- Erime: alt kenardan damla birikir, kopar, düşer ve sıçrar
+- Ateş böcekleri: bildirim gelince saçılır, sonra notch'a geri emilir
+- İkiz küre: zamanlayıcı veya kapalı mikrofon için soldan ayrılır, tıklayınca kapatır
+
+**Tam ekran sistemi:** notch yukarı, dock aşağı kayarak gizlenir; kaçan bildirimler dönüşte haber verilir.
 
 **Kurulum:** `Setup.exe` dosyasını indirip çalıştır, **Kur**'a bas. Windows "bilgisayarınızı korudu" derse *Ek bilgi → Yine de çalıştır* (uygulama imzalı değil).
-
-### Yenilikler
-- Bildirim arayüzü: sağdan süzülen cam kartlar ve bildirim paneli (notch'taki zil)
-- 6 hazır tema paketi ve 6 adet 3D duvar kağıdı
-- Giriş (kilit) ekranı görseli ve şifre ekranı netliği
-- Daha camsı notch, dock ve Başlat menüsü
-- Yay eğrili, daha yumuşak animasyonlar
-- Tek dosyalık kurulum ve kaldırma
 
 ### Bilinen sınırlar
 - Şifre kutusunun kendisi değiştirilemez; yalnızca arkasındaki görsel ve bulanıklık ayarlanır.

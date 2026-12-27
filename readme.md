@@ -6,7 +6,7 @@ Windows 10 / 11 için dock, notch, Başlat menüsü, bildirim arayüzü, temalar
 
 ## Özellikler
 - **Dock:** büyütme efekti, sabitleme, sürükle-sırala, açık uygulamalar
-- **Notch:** Wi-Fi, Bluetooth, ses, mikrofon, koyu tema, zamanlayıcı, dosya rafı, kopan damla
+- **Notch:** Wi-Fi, Bluetooth, ses, mikrofon, koyu tema, zamanlayıcı, dosya rafı, kopan damla, erime, ateş böcekleri, ikiz küre, tam ekranda gizlenme
 - **Başlat menüsü:** Windows tuşuyla açılır
 - **Bildirimler:** cam kartlar ve yan panel
 - **Temalar:** Aurora, İnci, Obsidyen, İpek, Çöl Akşamı, Derin Su

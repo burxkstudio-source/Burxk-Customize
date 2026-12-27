@@ -37,6 +37,12 @@ namespace NotchDock
 
         static void Note_(string s) { File.AppendAllText(IOPath.Combine(dir, "selftest.log"), s + Environment.NewLine); }
 
+        static void Check(string name, bool ok)
+        {
+            Note_((ok ? "ok " : "HATA ") + name);
+            if (!ok) errors++;
+        }
+
         static void Wait(int ms)
         {
             DispatcherFrame frame = new DispatcherFrame();
@@ -83,6 +89,20 @@ namespace NotchDock
             notch.Expand(true); Wait(4000); Shot(notch, "notch-acik");
             notch.Expand(false); Wait(900);
             notch.PreviewDroplet(); Wait(1200); Shot(notch, "notch-damla");
+            Wait(2500);
+            notch.PreviewDrip(); Wait(900); Shot(notch, "efekt-erime-1"); Wait(720); Shot(notch, "efekt-erime-2");
+            Wait(1500);
+            notch.PreviewSwarm(); Wait(600); Shot(notch, "efekt-atesbocegi"); Wait(3500);
+            notch.PreviewTwin(); Wait(1500); Shot(notch, "efekt-ikiz");
+            Extras.TimerEnd = null; Wait(1500);
+
+            // Tam ekran: notch gizlenip geri gelmeli.
+            FullScreen.Set(true); Wait(900); Check("tam ekranda gizli", !notch.IsVisible);
+            FullScreen.Set(false); Wait(900); Check("tam ekrandan sonra gorunur", notch.IsVisible);
+            RECT full = new RECT(); full.Right = 1920; full.Bottom = 1080;
+            System.Drawing.Rectangle screen = new System.Drawing.Rectangle(0, 0, 1920, 1080);
+            Check("kenarliksiz oyun", FullScreen.Covers(full, screen, false, 0));
+            Check("buyutulmus pencere", !FullScreen.Covers(full, screen, true, 0x00C40000));
             notch.Close();
 
             StartMenu start = new StartMenu();

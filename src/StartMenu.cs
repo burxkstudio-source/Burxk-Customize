@@ -51,7 +51,7 @@ namespace NotchDock
                     }
                     else if (win && (msg == 0x101 || msg == 0x105))
                     {
-                        bool open = down && alone && !App.FullScreenActive();
+                        bool open = down && alone && !FullScreen.Detect();
                         down = false;
                         if (open)
                         {

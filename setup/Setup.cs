@@ -15,7 +15,7 @@ using IOPath = System.IO.Path;
 
 [assembly: AssemblyTitle("Burxk Customizing Setup")]
 [assembly: AssemblyProduct("Burxk Customizing")]
-[assembly: AssemblyVersion("3.0.1.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 
 namespace BurxkSetup
 {
@@ -117,7 +117,7 @@ namespace BurxkSetup
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
                 k.SetValue("DisplayName", Brand);
-                k.SetValue("DisplayVersion", "3.0.1");
+                k.SetValue("DisplayVersion", "3.1.0");
                 k.SetValue("Publisher", "Burxk Studio");
                 k.SetValue("DisplayIcon", Exe);
                 k.SetValue("InstallLocation", Target);
@@ -202,7 +202,7 @@ namespace BurxkSetup
             TextBlock title = Text(Brand, 28, "#FFFFFF");
             title.FontWeight = FontWeights.Bold; title.Margin = new Thickness(0, 12, 0, 0);
             p.Children.Add(title);
-            TextBlock sub = Text("Sürüm 3.0.1  ·  Dock · Notch · Başlat · Temalar", 13, "#9298A8");
+            TextBlock sub = Text("Sürüm 3.1.0  ·  Dock · Notch · Başlat · Temalar", 13, "#9298A8");
             sub.Margin = new Thickness(0, 4, 0, 24);
             p.Children.Add(sub);
 

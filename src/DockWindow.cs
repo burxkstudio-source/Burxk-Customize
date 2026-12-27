@@ -199,12 +199,19 @@ namespace NotchDock
             reserved = false;
         }
 
+        DateTime hideAt;
+
         void Tick()
         {
             if (menuOpen) return;
-            bool full = App.FullScreenActive();
-            Visibility = full ? Visibility.Hidden : Visibility.Visible;
-            if (full) return;
+            if (FullScreen.Active)
+            {
+                // Once asagi kayar, sonra tamamen gizlenir.
+                if (shown) { SlideTo(false); hideAt = DateTime.Now.AddMilliseconds(450); }
+                else if (DateTime.Now >= hideAt) Visibility = Visibility.Hidden;
+                return;
+            }
+            Visibility = Visibility.Visible;
             KeepOnTop();
             if (S.DockAutoHide)
             {

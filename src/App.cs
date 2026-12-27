@@ -13,7 +13,7 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Burxk Customizing")]
 [assembly: AssemblyProduct("Burxk Customizing")]
-[assembly: AssemblyVersion("3.0.1.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 
 namespace NotchDock
 {
@@ -108,9 +108,10 @@ namespace NotchDock
             keep.Tick += delegate { if (Settings.HideTaskbar) Taskbar.Hide(); };
             keep.Start();
 
+            FullScreen.Start();
             Apply();
             Brightness.Read();
-            Notifications.Arrived += delegate(Note n) { if (!Settings.DoNotDisturb && !FullScreenActive()) ShowToast(n); };
+            Notifications.Arrived += delegate(Note n) { if (!Settings.DoNotDisturb && !FullScreen.Active) ShowToast(n); };
             Notifications.Start();
             // Uygulama listesi bosta hazirlansin ki Baslat menusu hizli acilsin.
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate { Shell.Apps(); }));
@@ -173,6 +174,14 @@ namespace NotchDock
             if (notch != null) notch.PreviewDroplet();
         }
 
+        public void ShowEffect(int kind)
+        {
+            if (notch == null) return;
+            if (kind == 0) notch.PreviewDrip();
+            else if (kind == 1) notch.PreviewSwarm();
+            else notch.PreviewTwin();
+        }
+
         public void OpenSettings()
         {
             if (settings == null)
@@ -188,6 +197,7 @@ namespace NotchDock
         public void Quit()
         {
             if (keep != null) keep.Stop();
+            FullScreen.Stop();
             WinKeyHook.Set(false);
             Extras.KeepAwake = false;
             if (settings != null) settings.Close();
@@ -196,23 +206,6 @@ namespace NotchDock
             Taskbar.Restore();
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
             Shutdown();
-        }
-
-        public static bool FullScreenActive()
-        {
-            IntPtr h = Native.GetForegroundWindow();
-            if (h == IntPtr.Zero) return false;
-            string cls = Native.ClassOf(h);
-            if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls.StartsWith("Windows.UI")) return false;
-            uint pid;
-            Native.GetWindowThreadProcessId(h, out pid);
-            if (pid == (uint)Process.GetCurrentProcess().Id) return false;
-            // Buyutulmus (basligi olan) pencere tam ekran sayilmaz.
-            if (Native.IsZoomed(h) && (Native.GetWindowLong(h, Native.GWL_STYLE) & 0x00C00000) == 0x00C00000) return false;
-            RECT r;
-            if (!Native.GetWindowRect(h, out r)) return false;
-            System.Drawing.Rectangle b = WF.Screen.PrimaryScreen.Bounds;
-            return r.Left <= b.Left && r.Top <= b.Top && r.Right >= b.Right && r.Bottom >= b.Bottom;
         }
 
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

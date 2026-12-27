@@ -334,8 +334,16 @@ namespace NotchDock
             Card("Kopan damla");
             Toggle("Ses, şarj, zamanlayıcı bildirimleri damla olarak kopsun", S.Droplet, delegate(bool v) { S.Droplet = v; });
             Toggle("Ara sıra kendiliğinden damlasın", S.IdleDrip, delegate(bool v) { S.IdleDrip = v; });
+            Toggle("Erime: damla kopup düşsün ve sıçrasın (şarj ve boşta)", S.FxDrip, delegate(bool v) { S.FxDrip = v; });
+            Toggle("Ateş böcekleri: bildirim gelince kopup geri dönsün", S.FxSwarm, delegate(bool v) { S.FxSwarm = v; });
+            Toggle("İkiz küre: zamanlayıcı / kapalı mikrofon için ayrılsın", S.FxTwin, delegate(bool v) { S.FxTwin = v; });
+            Toggle("Tam ekranda notch ve dock gizlensin", S.HideInFullScreen, delegate(bool v) { S.HideInFullScreen = v; });
+            Toggle("Tam ekranda üst kenarda bekleyince notch insin", S.PeekInFullScreen, delegate(bool v) { S.PeekInFullScreen = v; });
             WrapPanel demo = Wrap();
             demo.Children.Add(Btn("Damlayı göster", delegate { App.Current_.ShowDroplet(); }));
+            demo.Children.Add(Btn("Erime", delegate { App.Current_.ShowEffect(0); }));
+            demo.Children.Add(Btn("Ateş böcekleri", delegate { App.Current_.ShowEffect(1); }));
+            demo.Children.Add(Btn("İkiz küre", delegate { App.Current_.ShowEffect(2); }));
             Card("İçinde neler var?");
             TextBlock t = Theme.Label("Fareyi notch'un üzerine getir: saat, medya, Wi-Fi, Bluetooth, mikrofon, koyu tema, uyanık tutma, zamanlayıcı, ses, parlaklık, CPU / RAM / pil, hızlı işlemler ve dosya rafı açılır.", 13, Theme.Text);
             t.TextWrapping = TextWrapping.Wrap;
