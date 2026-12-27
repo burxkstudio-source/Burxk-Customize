@@ -1,4 +1,6 @@
-## Burxk Customizing 3.0
+## Burxk Customizing 3.0.1
+
+**Düzeltme:** Kurulum penceresinde "Kur" ve kapatma düğmelerinin tıklamaya yanıt vermemesi giderildi.
 
 **Kurulum:** `Setup.exe` dosyasını indirip çalıştır, **Kur**'a bas. Windows "bilgisayarınızı korudu" derse *Ek bilgi → Yine de çalıştır* (uygulama imzalı değil).
 

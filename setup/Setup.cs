@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -15,7 +15,7 @@ using IOPath = System.IO.Path;
 
 [assembly: AssemblyTitle("Burxk Customizing Setup")]
 [assembly: AssemblyProduct("Burxk Customizing")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.0.1.0")]
 
 namespace BurxkSetup
 {
@@ -117,7 +117,7 @@ namespace BurxkSetup
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
                 k.SetValue("DisplayName", Brand);
-                k.SetValue("DisplayVersion", "3.0");
+                k.SetValue("DisplayVersion", "3.0.1");
                 k.SetValue("Publisher", "Burxk Studio");
                 k.SetValue("DisplayIcon", Exe);
                 k.SetValue("InstallLocation", Target);
@@ -202,7 +202,7 @@ namespace BurxkSetup
             TextBlock title = Text(Brand, 28, "#FFFFFF");
             title.FontWeight = FontWeights.Bold; title.Margin = new Thickness(0, 12, 0, 0);
             p.Children.Add(title);
-            TextBlock sub = Text("Sürüm 3.0  ·  Dock · Notch · Başlat · Temalar", 13, "#9298A8");
+            TextBlock sub = Text("Sürüm 3.0.1  ·  Dock · Notch · Başlat · Temalar", 13, "#9298A8");
             sub.Margin = new Thickness(0, 4, 0, 24);
             p.Children.Add(sub);
 
@@ -229,6 +229,8 @@ namespace BurxkSetup
             button.CornerRadius = new CornerRadius(16); button.Background = Neon();
             button.Padding = new Thickness(0, 13, 0, 13); button.Cursor = Cursors.Hand;
             button.Child = buttonText;
+            // Onemli: basma olayi pencereye gitmesin; yoksa DragMove tiklamayi yutar.
+            button.MouseLeftButtonDown += delegate(object o, MouseButtonEventArgs e) { e.Handled = true; };
             button.MouseEnter += delegate { button.Opacity = 0.88; };
             button.MouseLeave += delegate { button.Opacity = 1; };
             button.MouseLeftButtonUp += delegate
@@ -244,6 +246,7 @@ namespace BurxkSetup
             x.HorizontalAlignment = HorizontalAlignment.Right; x.VerticalAlignment = VerticalAlignment.Top;
             x.Margin = new Thickness(0, 16, 20, 0); x.Padding = new Thickness(6); x.Cursor = Cursors.Hand;
             x.Background = Brushes.Transparent;
+            x.MouseLeftButtonDown += delegate(object o, MouseButtonEventArgs e) { e.Handled = true; };
             x.MouseLeftButtonUp += delegate { if (!busy) Close(); };
             root.Children.Add(x);
             Content = root;

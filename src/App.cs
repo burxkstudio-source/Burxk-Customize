@@ -13,7 +13,7 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Burxk Customizing")]
 [assembly: AssemblyProduct("Burxk Customizing")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.0.1.0")]
 
 namespace NotchDock
 {
