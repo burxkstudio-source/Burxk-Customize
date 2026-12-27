@@ -338,6 +338,7 @@ namespace NotchDock
             Toggle("Ateş böcekleri: bildirim gelince kopup geri dönsün", S.FxSwarm, delegate(bool v) { S.FxSwarm = v; });
             Toggle("İkiz küre: zamanlayıcı / kapalı mikrofon için ayrılsın", S.FxTwin, delegate(bool v) { S.FxTwin = v; });
             Toggle("Tam ekranda notch ve dock gizlensin", S.HideInFullScreen, delegate(bool v) { S.HideInFullScreen = v; });
+            Toggle("Büyütülmüş pencerede notch çekilsin (üst kenarda bekleyince iner)", S.HideOnMaximized, delegate(bool v) { S.HideOnMaximized = v; });
             Toggle("Tam ekranda üst kenarda bekleyince notch insin", S.PeekInFullScreen, delegate(bool v) { S.PeekInFullScreen = v; });
             WrapPanel demo = Wrap();
             demo.Children.Add(Btn("Damlayı göster", delegate { App.Current_.ShowDroplet(); }));

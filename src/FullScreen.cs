@@ -10,7 +10,8 @@ namespace NotchDock
     // Tam ekran sistemi: tek yerden algilar, degisince notch, dock ve bildirimlere haber verir.
     public static class FullScreen
     {
-        public static bool Active { get; private set; }
+        public static bool Active { get; private set; }         // gercek tam ekran (F11, video, oyun)
+        public static bool Maximized { get; private set; }      // buyutulmus pencere (yalnizca notch cekilir)
         public static event Action<bool> Changed;
 
         delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time);
@@ -47,16 +48,22 @@ namespace NotchDock
 
         static void Refresh()
         {
-            try { Set(App.Settings.HideInFullScreen && Detect()); }
+            try
+            {
+                bool max;
+                bool full = Detect(out max);
+                Set(App.Settings.HideInFullScreen && full, App.Settings.HideOnMaximized && max);
+            }
             catch (Exception ex) { Log.Write(ex); }
         }
 
-        public static void Set(bool value)
+        public static void Set(bool full, bool max = false)
         {
-            if (value == Active) return;
-            Active = value;
+            if (full == Active && max == Maximized) return;
+            Active = full;
+            Maximized = max;
             Action<bool> h = Changed;
-            if (h != null) h(value);
+            if (h != null) h(full || max);
         }
 
         // Pencere ana ekrani gercekten tam kapliyor mu? Buyutulmus cerceveli pencere sayilmaz.
@@ -68,13 +75,20 @@ namespace NotchDock
 
         public static bool Detect()
         {
+            bool max;
+            return Detect(out max);
+        }
+
+        public static bool Detect(out bool maximized)
+        {
+            maximized = false;
             // 3: tam ekran Direct3D oyunu, 4: sunum modu.
             int state;
             if (SHQueryUserNotificationState(out state) == 0 && (state == 3 || state == 4)) return true;
 
             SD.Rectangle screen = WF.Screen.PrimaryScreen.Bounds;
             uint own = (uint)Process.GetCurrentProcess().Id;
-            bool result = false;
+            bool result = false, big = false;
             // Ustten alta tara: odak ikinci ekrana gecse bile ana ekrandaki tam ekran video unutulmaz.
             Native.EnumWindows(delegate(IntPtr h, IntPtr l)
             {
@@ -94,8 +108,11 @@ namespace NotchDock
                 if (Covers(r, screen, Native.IsZoomed(h), Native.GetWindowLong(h, Native.GWL_STYLE))) { result = true; return false; }
                 // Buyuk bir normal pencere ustteyse tam ekran yok; kucuk pencereleri atla.
                 SD.Rectangle part = SD.Rectangle.Intersect(screen, SD.Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
-                return (long)part.Width * part.Height < (long)screen.Width * screen.Height / 4;
+                if ((long)part.Width * part.Height < (long)screen.Width * screen.Height / 4) return true;
+                big = Native.IsZoomed(h);
+                return false;
             }, IntPtr.Zero);
+            maximized = big;
             return result;
         }
     }

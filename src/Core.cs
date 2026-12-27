@@ -42,6 +42,7 @@ namespace NotchDock
         public bool FxTwin = true;
         public bool HideInFullScreen = true;
         public bool PeekInFullScreen = false;
+        public bool HideOnMaximized = true;
         public bool IdleDrip = true;
         public List<string> StartPinned = new List<string>();
         public bool NotifyEnabled = true;

@@ -277,7 +277,7 @@ namespace NotchDock
                 RefreshShelf(); Update(); tick.Start(); Radios.Refresh(); Fx.Appear(layers, -40, 600, 0);
                 FullScreen.Changed += OnFullScreen;
                 Notifications.Arrived += OnNote;
-                if (FullScreen.Active) OnFullScreen(true);
+                if (FullScreen.Active || FullScreen.Maximized) OnFullScreen(true);
             };
             Closing += delegate
             {
@@ -513,7 +513,8 @@ namespace NotchDock
         // Istege bagli: tam ekranda imleci ust kenarda bekletince notch iner.
         void Peek()
         {
-            if (!S.PeekInFullScreen) return;
+            // Buyutulmus pencerede her zaman; tam ekranda yalnizca ayar aciksa.
+            if (FullScreen.Active && !S.PeekInFullScreen) return;
             Point p = Cursor_();
             double half = S.NotchWidth / 2.0;
             double dx = Math.Abs(p.X - SystemParameters.PrimaryScreenWidth / 2);
@@ -530,7 +531,7 @@ namespace NotchDock
         {
             if (S.DoNotDisturb) return;
             if (FullScreen.Active) missed++;
-            else if (!open) fx.Swarm(18);
+            else if (!open && !hidden) fx.Swarm(18);
         }
 
         // Zamanlayici ya da kapali mikrofon varken ikiz kure ayrilir.

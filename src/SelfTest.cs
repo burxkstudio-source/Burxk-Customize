@@ -99,6 +99,8 @@ namespace NotchDock
             // Tam ekran: notch gizlenip geri gelmeli.
             FullScreen.Set(true); Wait(900); Check("tam ekranda gizli", !notch.IsVisible);
             FullScreen.Set(false); Wait(900); Check("tam ekrandan sonra gorunur", notch.IsVisible);
+            FullScreen.Set(false, true); Wait(900); Check("buyutulmus pencerede gizli", !notch.IsVisible);
+            FullScreen.Set(false); Wait(900); Check("kucultunce gorunur", notch.IsVisible);
             RECT full = new RECT(); full.Right = 1920; full.Bottom = 1080;
             System.Drawing.Rectangle screen = new System.Drawing.Rectangle(0, 0, 1920, 1080);
             Check("kenarliksiz oyun", FullScreen.Covers(full, screen, false, 0));

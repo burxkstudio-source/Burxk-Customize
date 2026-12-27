@@ -5,7 +5,7 @@
 - Ateş böcekleri: bildirim gelince saçılır, sonra notch'a geri emilir
 - İkiz küre: zamanlayıcı veya kapalı mikrofon için soldan ayrılır, tıklayınca kapatır
 
-**Tam ekran sistemi:** notch yukarı, dock aşağı kayarak gizlenir; kaçan bildirimler dönüşte haber verilir.
+**Tam ekran sistemi:** notch yukarı, dock aşağı kayarak gizlenir; büyütülmüş pencerede yalnızca notch çekilir ve üst kenarda bekleyince iner; kaçan bildirimler dönüşte haber verilir.
 
 **Kurulum:** `Setup.exe` dosyasını indirip çalıştır, **Kur**'a bas. Windows "bilgisayarınızı korudu" derse *Ek bilgi → Yine de çalıştır* (uygulama imzalı değil).
 
