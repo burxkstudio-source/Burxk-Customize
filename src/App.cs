@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using IOPath = System.IO.Path;
@@ -12,7 +13,7 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Burxk Customizing")]
 [assembly: AssemblyProduct("Burxk Customizing")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
 
 namespace NotchDock
 {
@@ -21,6 +22,8 @@ namespace NotchDock
         public const string Brand = "Burxk Customizing";
         public static Settings Settings;
         StartMenu start;
+        NotificationPanel panel;
+        ToastWindow toast;
         DateTime startClosed = DateTime.MinValue;
         public static App Current_;
         DockWindow dock;
@@ -32,6 +35,16 @@ namespace NotchDock
         [STAThread]
         public static void Main(string[] args)
         {
+            Timeline.DesiredFrameRateProperty.OverrideMetadata(typeof(Timeline), new FrameworkPropertyMetadata((int?)90));
+            if (args.Length > 1 && args[0] == "--selftest")
+            {
+                Settings = new Settings();
+                App test = new App();
+                Current_ = test;
+                test.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                Environment.ExitCode = SelfTest.Run(test, args[1]);
+                return;
+            }
             Settings = Settings.Load();
             if (args.Length > 0 && args[0] == "--restore")
             {
@@ -83,6 +96,7 @@ namespace NotchDock
             tray.Text = Brand;
             tray.Visible = true;
             WF.ContextMenu menu = new WF.ContextMenu();
+            menu.MenuItems.Add("Bildirimler", delegate { ToggleNotifications(); });
             menu.MenuItems.Add("Ayarlar", delegate { OpenSettings(); });
             menu.MenuItems.Add("Çıkış", delegate { Quit(); });
             tray.ContextMenu = menu;
@@ -96,6 +110,8 @@ namespace NotchDock
 
             Apply();
             Brightness.Read();
+            Notifications.Arrived += delegate(Note n) { if (!Settings.DoNotDisturb && !FullScreenActive()) ShowToast(n); };
+            Notifications.Start();
             // Uygulama listesi bosta hazirlansin ki Baslat menusu hizli acilsin.
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate { Shell.Apps(); }));
             if (firstRun) OpenSettings();
@@ -105,6 +121,7 @@ namespace NotchDock
         public void Apply()
         {
             if (start != null) start.Dismiss();
+            if (toast != null) toast.Close();
             WinKeyHook.Set(Settings.WinKeyMenu);
             if (dock != null) { dock.Close(); dock = null; }
             if (notch != null) { notch.Close(); notch = null; }
@@ -122,6 +139,33 @@ namespace NotchDock
             start = new StartMenu();
             start.Closed += delegate { start = null; startClosed = DateTime.Now; };
             start.Show();
+        }
+
+        public void ShowToast(Note n)
+        {
+            if (toast == null) { toast = new ToastWindow(); toast.Closed += delegate { toast = null; }; }
+            toast.Push(n);
+        }
+
+        public void ToggleNotifications()
+        {
+            if (panel != null) { panel.Dismiss(); return; }
+            panel = new NotificationPanel();
+            panel.Closed += delegate { panel = null; };
+            panel.Prepare();
+            panel.Show();
+        }
+
+        public void ApplyTheme(ThemePack t, bool alsoLock)
+        {
+            t.ApplyTo(Settings);
+            Settings.Save();
+            if (File.Exists(t.Image))
+            {
+                Wallpaper.Set(t.Image);
+                if (alsoLock) LockScreen.Set(t.Image, null);
+            }
+            Apply();
         }
 
         public void ShowDroplet()

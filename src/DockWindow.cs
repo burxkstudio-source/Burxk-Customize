@@ -83,7 +83,9 @@ namespace NotchDock
         readonly Border plate = new Border();
         DockItem tipItem;
         TimeSpan lastFrame;
-        bool built;
+        bool built, scanning;
+        double strength;
+        List<RunningWindow> scanned;
         readonly StackPanel panel = new StackPanel();
         readonly Border tip = new Border();
         readonly TextBlock tipText;
@@ -214,7 +216,7 @@ namespace NotchDock
                 else if (shown && (!inX || p.Y < screenH - S.IconSize * S.Magnification - S.DockMargin - 30)) SlideTo(false);
             }
             else if (!shown) SlideTo(true);
-            if (!animating) Rebuild(false);
+            if (!animating) Scan();
         }
 
         void SlideTo(bool show)
@@ -223,10 +225,31 @@ namespace NotchDock
             slide.BeginAnimation(TranslateTransform.YProperty, Fx.To(show ? 0 : S.IconSize + 48 + S.DockMargin, 420));
         }
 
+        // Pencere taramasi arayuzu takmasin diye arka planda yapilir.
+        void Scan()
+        {
+            if (scanning) return;
+            scanning = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<RunningWindow> found = null;
+                try { found = RunningWindow.All(); }
+                catch (Exception ex) { Log.Write(ex); }
+                Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    scanning = false;
+                    if (found == null || animating || menuOpen || !IsLoaded) return;
+                    scanned = found;
+                    Rebuild(false);
+                    scanned = null;
+                }));
+            });
+        }
+
         List<DockItem> Model()
         {
             List<DockItem> list = new List<DockItem>();
-            List<RunningWindow> windows = RunningWindow.All();
+            List<RunningWindow> windows = scanned != null ? new List<RunningWindow>(scanned) : RunningWindow.All();
             if (S.ShowStart)
             {
                 DockItem st = new DockItem();
@@ -331,21 +354,16 @@ namespace NotchDock
             glass.Children.Clear();
             glass.Height = S.IconSize + 20;
             glass.Margin = new Thickness(0, 0, 0, S.DockMargin);
-            if (S.Neon > 0)
-            {
-                Border halo = new Border();
-                halo.CornerRadius = new CornerRadius(r);
-                halo.BorderThickness = new Thickness(1.5);
-                halo.BorderBrush = Fx.Neon(S.Neon);
-                halo.Effect = Fx.Glow(Theme.Parse(S.Accent), 20, S.Neon);
-                glass.Children.Add(halo);
-            }
+            if (S.Neon > 0) glass.Children.Add(Glassy.Halo(new CornerRadius(r), S.Neon));
             plate.Background = Fx.Glass(Theme.Parse(S.LightTheme ? "#E9EBF5" : "#10121C"), S.DockOpacity);
             plate.BorderBrush = Fx.Neon(0.25 + S.Neon * 0.55);
             plate.CornerRadius = new CornerRadius(r);
             glass.Children.Add(plate);
             glass.Children.Add(Fx.Liquid(r, 0.20));
             glass.Children.Add(Fx.Sheen(r));
+            Border streak = Glassy.Streak();
+            streak.CornerRadius = new CornerRadius(r);
+            glass.Children.Add(streak);
         }
 
         FrameworkElement Separator_()
@@ -404,8 +422,7 @@ namespace NotchDock
                 dot.Width = it.Windows.Count > 1 ? 14 : 5; dot.Height = 5;
                 dot.RadiusX = dot.RadiusY = 2.5;
                 dot.Fill = Fx.Neon(1);
-                dot.Effect = Fx.Glow(Fx.Cyan, 8, 0.9);
-                dot.VerticalAlignment = VerticalAlignment.Bottom;
+                                dot.VerticalAlignment = VerticalAlignment.Bottom;
                 g.Children.Add(dot);
             }
 
@@ -557,18 +574,22 @@ namespace NotchDock
             if (now == lastFrame) return;
             double dt = lastFrame == TimeSpan.Zero ? 1.0 / 60 : Math.Min(0.05, (now - lastFrame).TotalSeconds);
             lastFrame = now;
-            double k = 1 - Math.Exp(-dt * 13);
-            bool settled = true;
+            double k = 1 - Math.Exp(-dt * 17);
+            // Buyutme gucu yavasca acilip kapanir; ani sicrama olmaz.
+            double wanted = hovering ? 1 : 0;
+            strength += (wanted - strength) * (1 - Math.Exp(-dt * 9));
+            if (Math.Abs(wanted - strength) < 0.004) strength = wanted;
+            bool settled = strength == wanted;
             double range = Cell * 2.6;
             double width = 18;
             foreach (DockItem it in items)
             {
                 if (it.Separator) { width += 17; continue; }
                 double target = 1;
-                if (hovering)
+                if (strength > 0)
                 {
                     double d = Math.Abs(mouseX - it.BaseCenter);
-                    if (d < range) target = 1 + (S.Magnification - 1) * (Math.Cos(d / range * Math.PI) + 1) / 2;
+                    if (d < range) target = 1 + strength * (S.Magnification - 1) * (Math.Cos(d / range * Math.PI) + 1) / 2;
                 }
                 it.Current += (target - it.Current) * k;
                 if (Math.Abs(target - it.Current) < 0.003) it.Current = target;

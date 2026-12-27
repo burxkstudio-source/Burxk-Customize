@@ -108,14 +108,20 @@ namespace NotchDock
 
         public static IEasingFunction Ease(EasingMode mode)
         {
-            QuinticEase e = new QuinticEase();
-            e.EasingMode = mode;
-            return e;
+            if (mode == EasingMode.EaseOut)
+            {
+                SpringEase spring = new SpringEase();
+                spring.EasingMode = EasingMode.EaseIn;
+                return spring;
+            }
+            SineEase sine = new SineEase();
+            sine.EasingMode = mode;
+            return sine;
         }
 
         public static DoubleAnimation To(double to, int ms)
         {
-            DoubleAnimation a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms));
+            DoubleAnimation a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms * 1.25));
             a.EasingFunction = Ease(EasingMode.EaseOut);
             return a;
         }

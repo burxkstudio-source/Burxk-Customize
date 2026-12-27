@@ -22,7 +22,11 @@ namespace NotchDock
         readonly System.Windows.Shapes.Path neck = new System.Windows.Shapes.Path();
         readonly Border bubble = new Border();
         readonly TextBlock bubbleIcon, bubbleText;
-        readonly Border glow = new Border();
+        readonly Grid glow = new Grid();
+        readonly Image backdrop = Glassy.Backdrop(22);
+        readonly Border tint = new Border();
+        Grid glassLayers;
+        TextBlock badge;
         readonly Slider light = new Slider();
         DockPanel lightRow;
         Grid liquid;
@@ -61,7 +65,7 @@ namespace NotchDock
 
             Brush white = Brushes.White, dim = Theme.Brush("#8D93A3");
 
-            shape.Background = Fx.Glass(Color.FromRgb(5, 6, 12), 0.97);
+            shape.Background = Fx.Glass(Color.FromRgb(8, 10, 20), 0.80);
             shape.BorderBrush = Fx.Neon(0.25 + S.Neon * 0.6);
             shape.BorderThickness = new Thickness(1, 0, 1, 1);
             shape.CornerRadius = new CornerRadius(0, 0, 18, 18);
@@ -80,6 +84,9 @@ namespace NotchDock
             small.VerticalAlignment = VerticalAlignment.Top;
             small.Children.Add(smallTime);
             small.Children.Add(smallBattery);
+            badge = Theme.Label("", 11, Fx.Neon(1));
+            badge.HorizontalAlignment = HorizontalAlignment.Center;
+            small.Children.Add(badge);
 
             // Ust satir: saat + medya
             big.Width = OpenWidth - 36;
@@ -165,7 +172,7 @@ namespace NotchDock
             quick.HorizontalAlignment = HorizontalAlignment.Center;
             quick.Margin = new Thickness(0, 10, 0, 0);
             quick.Children.Add(Round(0xE9E9, "Hızlı ayarlar (Wi-Fi, Bluetooth)", delegate { Native.Keys(0x5B, 0x41); }));
-            quick.Children.Add(Round(0xEA8F, "Bildirimler ve takvim", delegate { Native.Keys(0x5B, 0x4E); }));
+            quick.Children.Add(Round(0xEA8F, "Bildirimler", delegate { Expand(false); App.Current_.ToggleNotifications(); }));
             quick.Children.Add(Round(0xE774, "Ağ ve internet ayarları", delegate { Shell.Open("ms-settings:network"); }));
             quick.Children.Add(Round(0xE91B, "Sonraki duvar kağıdı", delegate { Wallpaper.Next(); }));
             quick.Children.Add(Round(0xE72E, "Kilitle", delegate { Native.LockWorkStation(); }));
@@ -182,21 +189,26 @@ namespace NotchDock
             big.Children.Add(tray);
 
             Grid content = new Grid();
-            liquid = Fx.Liquid(26, 0.14);
-            liquid.Visibility = Visibility.Collapsed;
-            content.Children.Add(liquid);
+            Glassy.RoundBottom(content, 28);
+            glassLayers = new Grid();
+            glassLayers.Children.Add(backdrop);
+            tint.Background = Fx.Glass(Color.FromRgb(10, 12, 24), 0.62);
+            glassLayers.Children.Add(tint);
+            liquid = Fx.Liquid(26, 0.18);
+            glassLayers.Children.Add(liquid);
+            glassLayers.Children.Add(Glassy.Streak());
+            glassLayers.Visibility = Visibility.Collapsed;
+            content.Children.Add(glassLayers);
             content.Children.Add(small);
             content.Children.Add(big);
             shape.Child = content;
 
-            // Neon hale ayri katmanda: yazilar bulaniklasmasin.
-            glow.Background = Brushes.Black;
+            // Neon hale ayri katmanda.
             glow.HorizontalAlignment = HorizontalAlignment.Center;
             glow.VerticalAlignment = VerticalAlignment.Top;
             glow.SetBinding(FrameworkElement.WidthProperty, new Binding("Width") { Source = shape });
             glow.SetBinding(FrameworkElement.HeightProperty, new Binding("Height") { Source = shape });
-            glow.CornerRadius = shape.CornerRadius;
-            glow.Effect = Fx.Glow(Theme.Parse(S.Accent), 18, S.Neon);
+            glow.Children.Add(Glassy.Halo(new CornerRadius(0, 0, 22, 22), S.Neon));
 
             // Kopan damla, notch'un arkasindan cikar.
             neck.Fill = Theme.Brush("#FF05060C");
@@ -205,8 +217,7 @@ namespace NotchDock
             bubble.Background = Theme.Brush("#FF05060C");
             bubble.BorderBrush = Fx.Neon(0.9);
             bubble.BorderThickness = new Thickness(1.3);
-            bubble.Effect = Fx.Glow(Theme.Parse(S.Accent), 12, S.Neon);
-            StackPanel info = Row();
+                        StackPanel info = Row();
             info.Margin = new Thickness(7, 0, 0, 0);
             bubbleIcon = Theme.Glyph(0xE767, 13, white);
             bubbleIcon.Width = 14;
@@ -237,6 +248,7 @@ namespace NotchDock
             closeDelay.Tick += delegate
             {
                 closeDelay.Stop();
+                if (SelfTest.Active) return;
                 if (!Inside() && !dragging && !menuOpen && Mouse.LeftButton != MouseButtonState.Pressed) Expand(false);
                 else closeDelay.Start();
             };
@@ -280,7 +292,7 @@ namespace NotchDock
             return Math.Abs(p.X - SystemParameters.PrimaryScreenWidth / 2) <= shape.ActualWidth / 2 && p.Y <= shape.ActualHeight;
         }
 
-        void Expand(bool value)
+        public void Expand(bool value)
         {
             if (open == value) return;
             open = value;
@@ -295,28 +307,31 @@ namespace NotchDock
                 big.Measure(new Size(OpenWidth, double.PositiveInfinity));
                 height = big.DesiredSize.Height + 14;
                 small.Visibility = Visibility.Collapsed;
-                liquid.Visibility = Visibility.Visible;
+                backdrop.Source = Glassy.Capture(new Rect((SystemParameters.PrimaryScreenWidth - OpenWidth) / 2, 0, OpenWidth, height));
+                backdrop.Width = OpenWidth + 48; backdrop.Height = height + 48;
+                backdrop.VerticalAlignment = VerticalAlignment.Top;
+                backdrop.HorizontalAlignment = HorizontalAlignment.Center;
+                glassLayers.Visibility = Visibility.Visible;
+                Fx.Appear(glassLayers, 0, 480, 0);
                 Fx.Appear(big, -14, 420, 70);
                 Update();
             }
             else
             {
                 big.Visibility = Visibility.Collapsed;
-                liquid.Visibility = Visibility.Collapsed;
+                glassLayers.Visibility = Visibility.Collapsed;
                 small.Visibility = Visibility.Visible;
                 Fx.Appear(small, -6, 300, 120);
             }
-            shape.CornerRadius = glow.CornerRadius = new CornerRadius(0, 0, value ? 28 : 18, value ? 28 : 18);
+            shape.CornerRadius = new CornerRadius(0, 0, value ? 28 : 18, value ? 28 : 18);
             Animate(FrameworkElement.WidthProperty, value ? OpenWidth : S.NotchWidth);
             Animate(FrameworkElement.HeightProperty, height);
         }
 
         void Animate(DependencyProperty p, double to)
         {
-            ExponentialEase ease = new ExponentialEase();
-            ease.Exponent = 6; ease.EasingMode = EasingMode.EaseOut;
-            DoubleAnimation a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(520));
-            a.EasingFunction = ease;
+            DoubleAnimation a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(720));
+            a.EasingFunction = Fx.Ease(EasingMode.EaseOut);
             shape.BeginAnimation(p, a);
         }
 
@@ -559,6 +574,7 @@ namespace NotchDock
 
             DateTime now = DateTime.Now;
             string time = now.ToString(S.NotchSeconds ? "HH:mm:ss" : "HH:mm");
+            badge.Text = Notifications.Unread > 0 ? "● " + Notifications.Unread : "";
             smallTime.Text = time;
             bigTime.Text = time;
             bigDate.Text = now.ToString("d MMMM yyyy, dddd", new System.Globalization.CultureInfo("tr-TR"));

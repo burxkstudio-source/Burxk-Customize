@@ -103,11 +103,7 @@ namespace NotchDock
             Grid root = new Grid();
             root.Margin = new Thickness(16);
 
-            Border glow = new Border();
-            glow.CornerRadius = new CornerRadius(26);
-            glow.Background = Theme.Brush("#FF0C0E16");
-            glow.Effect = Fx.Glow(Theme.Parse(S.Accent), 28, S.Neon);
-            root.Children.Add(glow);
+            root.Children.Add(Glassy.Halo(new CornerRadius(26), S.Neon));
 
             // Buzlu cam: duvar kagidi bulaniklastirilip renklendirilir.
             Grid back = new Grid();
@@ -128,6 +124,7 @@ namespace NotchDock
             tint.Background = Fx.Glass(Theme.Parse(S.LightTheme ? "#E4E6F0" : "#0D0F18"), 0.84);
             back.Children.Add(tint);
             back.Children.Add(Fx.Liquid(26, 0.16));
+            back.Children.Add(Glassy.Streak());
             root.Children.Add(back);
 
             Border edge = new Border();
@@ -183,12 +180,12 @@ namespace NotchDock
                 if (e.Key == Key.Escape) { Dismiss(); e.Handled = true; }
                 else if (e.Key == Key.Enter && firstResult != null) { Launch(firstResult); e.Handled = true; }
             };
-            Deactivated += delegate { if (!menuOpen) Dismiss(); };
+            Deactivated += delegate { if (!menuOpen && !SelfTest.Active) Dismiss(); };
             Closing += delegate { closing = true; };
             Loaded += delegate
             {
                 Fill();
-                Fx.Appear(root, 36, 380, 0);
+                Fx.Appear(root, 36, 520, 0);
                 Focus_();
             };
         }

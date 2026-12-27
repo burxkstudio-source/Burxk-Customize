@@ -23,6 +23,11 @@ namespace NotchDock
 
         Settings S { get { return App.Settings; } }
 
+        public const int PageCount = 8;
+        bool lockToo = true;
+
+        public void GoTo(int index) { current = index; Build(); }
+
         public SettingsWindow()
         {
             Title = "Burxk Customizing";
@@ -60,8 +65,8 @@ namespace NotchDock
             names_.Children.Add(Theme.Label("Customizing", 11.5, Theme.Dim));
             head.Children.Add(names_);
             nav.Children.Add(head);
-            string[] names = { "Genel", "Dock", "Uygulamalar", "Notch", "Duvar kağıdı" };
-            int[] icons = { 0xE713, 0xE90E, 0xE71D, 0xE70D, 0xE91B };
+            string[] names = { "Genel", "Dock", "Uygulamalar", "Notch", "Duvar kağıdı", "Temalar", "Giriş ekranı", "Bildirimler" };
+            int[] icons = { 0xE713, 0xE90E, 0xE71D, 0xE70D, 0xE91B, 0xE790, 0xE72E, 0xEA8F };
             for (int i = 0; i < names.Length; i++)
             {
                 int index = i;
@@ -98,7 +103,10 @@ namespace NotchDock
             else if (current == 1) DockPage();
             else if (current == 2) AppsPage();
             else if (current == 3) NotchPage();
-            else WallpaperPage();
+            else if (current == 4) WallpaperPage();
+            else if (current == 5) ThemesPage();
+            else if (current == 6) LockPage();
+            else NotifyPage();
         }
 
         void Later() { S.Save(); apply.Stop(); apply.Start(); }
@@ -334,8 +342,113 @@ namespace NotchDock
             card.Children.Add(t);
         }
 
+        // Gorsel kucuk resmi (bellekte kucuk boyutta tutulur).
+        Border Thumb(string file, double w, double h, bool selected, Action click)
+        {
+            BitmapImage bi = new BitmapImage();
+            bi.BeginInit();
+            bi.CacheOption = BitmapCacheOption.OnLoad;
+            bi.DecodePixelWidth = (int)(w * 1.6);
+            bi.UriSource = new Uri(file);
+            bi.EndInit();
+            ImageBrush br = new ImageBrush(bi);
+            br.Stretch = Stretch.UniformToFill;
+            return Swatch(br, w, h, selected, click);
+        }
+
+        void Note_(string text)
+        {
+            TextBlock t = Theme.Label(text, 12, Theme.Dim);
+            t.TextWrapping = TextWrapping.Wrap;
+            t.Margin = new Thickness(0, 6, 0, 4);
+            card.Children.Add(t);
+        }
+
+        void Gallery(Action<string> pick)
+        {
+            WrapPanel w = Wrap();
+            foreach (ThemePack pack in ThemePack.All)
+            {
+                string file = pack.Image;
+                if (System.IO.File.Exists(file)) w.Children.Add(Thumb(file, 176, 99, false, delegate { pick(file); }));
+            }
+            if (w.Children.Count == 0) Note_("Hazır görseller bulunamadı. Setup.exe ile kurduğunda burada görünür.");
+        }
+
+        void ThemesPage()
+        {
+            Card(null);
+            Toggle("Temayı giriş (kilit) ekranına da uygula", lockToo, delegate(bool v) { lockToo = v; });
+            Card("Hazır tema paketleri: tıkla, hepsi birden uygulansın");
+            WrapPanel w = Wrap();
+            foreach (ThemePack item in ThemePack.All)
+            {
+                ThemePack pack = item;
+                StackPanel cell = new StackPanel();
+                cell.Margin = new Thickness(0, 0, 4, 12);
+                Action apply_ = delegate { App.Current_.ApplyTheme(pack, lockToo); Build(); };
+                if (System.IO.File.Exists(pack.Image)) cell.Children.Add(Thumb(pack.Image, 264, 148, S.ThemeName == pack.Name, apply_));
+                else cell.Children.Add(Swatch(new LinearGradientBrush(Theme.Parse(pack.Accent), Theme.Parse("#14162A"), 45), 264, 148, S.ThemeName == pack.Name, apply_));
+                TextBlock name = Theme.Label(pack.Name, 14, Theme.Text);
+                name.FontWeight = FontWeights.SemiBold;
+                cell.Children.Add(name);
+                cell.Children.Add(Theme.Label(pack.About, 12, Theme.Dim));
+                w.Children.Add(cell);
+            }
+        }
+
+        void LockPage()
+        {
+            Card("Şifre ekranının arkasında görünecek görsel");
+            TextBlock state = Theme.Label("", 12.5, Theme.Accent);
+            Action<string> set = delegate(string file)
+            {
+                state.Text = "Uygulanıyor...";
+                LockScreen.Set(file, delegate(bool ok) { state.Text = ok ? "Uygulandı. Win + L ile bak." : "Uygulanamadı. Ayrıntı için log.txt dosyasına bak."; });
+            };
+            Gallery(set);
+            WrapPanel w = Wrap();
+            w.Children.Add(Btn("Kendi görselini seç", delegate
+            {
+                OpenFileDialog d = new OpenFileDialog();
+                d.Filter = "Görseller|*.jpg;*.jpeg;*.png";
+                if (d.ShowDialog(this) == true) set(d.FileName);
+            }));
+            w.Children.Add(Btn("Şimdi kilitle ve bak", delegate { Native.LockWorkStation(); }));
+            card.Children.Add(state);
+
+            Card("Şifre ekranında netlik (yönetici izni ister)");
+            WrapPanel b = Wrap();
+            b.Children.Add(Btn("Bulanıklığı kaldır", delegate { LockScreen.SetClear(true); }));
+            b.Children.Add(Btn("Windows varsayılanı", delegate { LockScreen.SetClear(false); }));
+            Note_("Windows, şifre kutusunun tasarımını uygulamaların değiştirmesine izin vermez. Burada arka plan görseli ve bulanıklık ayarlanır.");
+        }
+
+        void NotifyPage()
+        {
+            Card(null);
+            Toggle("Bildirimleri Burxk tasarımıyla göster", S.NotifyEnabled, delegate(bool v) { S.NotifyEnabled = v; });
+            Toggle("Rahatsız etme", S.DoNotDisturb, delegate(bool v) { S.DoNotDisturb = v; });
+            Card("Deneme");
+            WrapPanel w = Wrap();
+            w.Children.Add(Btn("Örnek bildirim", delegate
+            {
+                Note n = new Note();
+                n.App = "Burxk"; n.AppId = ""; n.Title = "Merhaba"; n.Body = "Bildirimlerin artık böyle görünecek."; n.Time = DateTime.Now;
+                App.Current_.ShowToast(n);
+            }));
+            w.Children.Add(Btn("Bildirim panelini aç", delegate { App.Current_.ToggleNotifications(); }));
+            Card("Aynı bildirim iki kez görünmesin");
+            Note_("Windows kendi açılır penceresini de göstermeye devam eder. Kapatmak için Windows bildirim ayarlarında uygulamanın 'Bildirim başlığı' seçeneğini kapat; bildirim merkezi açık kalsın.");
+            WrapPanel a = Wrap();
+            a.Children.Add(Btn("Windows bildirim ayarları", delegate { Shell.Open("ms-settings:notifications"); }));
+        }
+
         void WallpaperPage()
         {
+            Card("3D duvar kağıtları");
+            Gallery(delegate(string file) { Wallpaper.Set(file); });
+
             Card("Yerleşim (sonraki duvar kağıdında uygulanır)");
             WrapPanel styles = Wrap();
             string[] ids = { "fill", "fit", "stretch", "center", "tile", "span" };

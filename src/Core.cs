@@ -39,6 +39,9 @@ namespace NotchDock
         public bool Droplet = true;
         public bool IdleDrip = true;
         public List<string> StartPinned = new List<string>();
+        public bool NotifyEnabled = true;
+        public bool DoNotDisturb = false;
+        public string ThemeName = "";
 
         public string Accent = "#7C5CFF";
         public bool LightTheme = false;

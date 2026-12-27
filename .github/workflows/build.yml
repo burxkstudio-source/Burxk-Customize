@@ -1,0 +1,58 @@
+name: build
+on:
+  push:
+    branches: [main, v3]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        shell: powershell
+        run: ./build.ps1
+      - name: Arayuz testi
+        shell: pwsh
+        run: |
+          python tools/testdb.py "$env:RUNNER_TEMP\toasts.db"
+          $env:BURXK_TEST_DB = "$env:RUNNER_TEMP\toasts.db"
+          $out = "$PWD\shots"
+          $p = Start-Process dist\BurxkCustomizing.exe -ArgumentList '--selftest', "`"$out`"" -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Arayuz testi zaman asimi' }
+          Get-Content "$out\selftest.log"
+          if ($p.ExitCode -ne 0) { throw "Arayuz testi basarisiz: $($p.ExitCode)" }
+      - name: Kurulum ve kaldirma testi
+        shell: pwsh
+        run: |
+          $target = "$env:LOCALAPPDATA\Programs\BurxkCustomizing"
+          $p = Start-Process dist\Setup.exe -ArgumentList '/silent' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'Kurulum basarisiz' }
+          if (-not (Test-Path "$target\BurxkCustomizing.exe")) { throw 'exe yok' }
+          if ((Get-ChildItem "$target\wallpapers\*.jpg").Count -ne 6) { throw 'duvar kagitlari eksik' }
+          $p = Start-Process "$target\Uninstall.exe" -ArgumentList '--uninstall','/silent' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'Kaldirma basarisiz' }
+          Start-Sleep 6
+          if (Test-Path "$target\BurxkCustomizing.exe") { throw 'Kaldirma sonrasi dosya kaldi' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "v$((Get-Content VERSION).Trim())"
+          gh release view $v 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host "$v zaten var"; exit 0 }
+          Compress-Archive -Path dist\wallpapers\* -DestinationPath dist\Burxk-Wallpapers.zip
+          gh release create $v dist\Setup.exe dist\Burxk-Wallpapers.zip --target $env:GITHUB_SHA --title $v --notes-file release-notes.md
+          exit $LASTEXITCODE

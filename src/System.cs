@@ -31,6 +31,11 @@ namespace NotchDock
 
         public static List<RunningWindow> All()
         {
+            lock (processes) { return Enumerate(); }
+        }
+
+        static List<RunningWindow> Enumerate()
+        {
             if ((DateTime.Now - flushed).TotalSeconds > 15) { processes.Clear(); flushed = DateTime.Now; }
             List<RunningWindow> list = new List<RunningWindow>();
             uint me = (uint)Process.GetCurrentProcess().Id;
